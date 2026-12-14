@@ -264,8 +264,9 @@ def contracts():
             ORDER BY l.Property_id, l.Start_date;
         """)
         rows = cur.fetchall()
+        undo = {c['lease_id'] for c in rows if get_change(cur, c['lease_id'])}
     conn.close()
-    return render_template('contracts.html', contracts=rows, today=date.today())
+    return render_template('contracts.html', contracts=rows, today=date.today(), undo=undo)
 
 
 @app.route('/contracts/<int:id>/raise', methods=['GET', 'POST'])
@@ -311,6 +312,47 @@ def raise_rent(id):
     finally:
         conn.close()
     return render_template('raise_rent.html', contract=contract, dates=dates, form=request.form)
+
+
+# Geri alma eklendi
+def get_change(cur, id):
+    cur.execute("""
+        SELECT n.Lease_id, n.End_date, o.Lease_id AS Old_id, o.Start_date AS Old_start, o.Rent_amount AS Old_rent
+        FROM Lease_agreement n
+        JOIN Lease_agreement o ON o.Property_id = n.Property_id AND o.Tenant_id = n.Tenant_id
+             AND o.Contract_type = 'Rent' AND o.End_date = n.Start_date - 1
+        WHERE n.Lease_id = %s AND n.Contract_type = 'Rent' AND n.Deposit = 0
+          AND NOT EXISTS (SELECT 1 FROM Payment WHERE Lease_id = n.Lease_id)
+          AND NOT EXISTS (SELECT 1 FROM Lease_agreement x WHERE x.Property_id = n.Property_id
+                          AND x.Tenant_id = n.Tenant_id AND x.Start_date > n.Start_date)
+        FOR UPDATE OF n, o;
+    """, (id,))
+    return cur.fetchone()
+
+
+@app.route('/contracts/<int:id>/undo', methods=['POST'])
+@login_required
+def undo_rent(id):
+    if session.get('role') != 'admin':
+        flash('Permission denied. Only admins can undo a rent change.', 'danger')
+        return redirect(url_for('contracts'))
+    conn = get_db()
+    try:
+        with conn, conn.cursor() as cur:
+            change = get_change(cur, id)
+            if change is None:
+                flash('This contract has no rent change that can be undone.', 'warning')
+                return redirect(url_for('contracts'))
+            months = len_months(change['old_start'], change['end_date'] + timedelta(days=1))
+            cur.execute("DELETE FROM Lease_agreement WHERE Lease_id = %s;", (id,))
+            cur.execute("UPDATE Lease_agreement SET End_date = %s, Amount = %s WHERE Lease_id = %s;",
+                        (change['end_date'], change['old_rent'] * months, change['old_id']))
+        flash(f'Rent change undone. Contract #{change["old_id"]} is active again.', 'success')
+    except psycopg2.Error as e:
+        flash(f'Rent change could not be undone: {e.diag.message_primary}', 'danger')
+    finally:
+        conn.close()
+    return redirect(url_for('contracts'))
 
 
 if __name__ == '__main__':

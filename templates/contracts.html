@@ -29,7 +29,7 @@
                     <td class="num">{{ c.end_date }}</td>
                     <td class="text-end num">{% if c.rent_amount > 0 %}₺{{ "{:,.0f}".format(c.rent_amount) }}{% else %}—{% endif %}</td>
                     <td class="text-end num">₺{{ "{:,.0f}".format(c.amount) }}</td>
-                    <td class="text-end">{% if c.contract_type == 'Rent' and c.end_date >= today %}<a href="/contracts/{{ c.lease_id }}/raise" class="btn btn-quiet btn-sm text-nowrap">Change rent</a>{% endif %}</td>
+                    <td class="text-end text-nowrap">{% if c.lease_id in undo and session.get('role') == 'admin' %}<form method="POST" action="/contracts/{{ c.lease_id }}/undo" class="d-inline" onsubmit="return confirm('Undo this rent change?');"><button type="submit" class="btn btn-quiet btn-sm">Undo</button></form> {% endif %}{% if c.contract_type == 'Rent' and c.end_date >= today %}<a href="/contracts/{{ c.lease_id }}/raise" class="btn btn-quiet btn-sm text-nowrap">Change rent</a>{% endif %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
