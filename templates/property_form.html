@@ -83,7 +83,7 @@
                     <label class="form-label">Owner</label>
                     <select name="o_id" class="form-select" required>
                         {% for o in owners %}
-                            <option value="{{ o.o_id }}" {% if val('o_id', 'o_id')|string == o.o_id|string %}selected{% endif %}>{{ o.name }}</option>
+                            <option value="{{ o.o_id }}" {% if val('o_id', 'o_id')|string == o.o_id|string %}selected{% endif %}>{{ o.name }} (#{{ o.o_id }})</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -91,7 +91,7 @@
                     <label class="form-label">Managing agent</label>
                     <select name="agent_id" class="form-select" required>
                         {% for a in agents %}
-                            <option value="{{ a.agent_id }}" {% if val('agent_id', 'agent_id')|string == a.agent_id|string %}selected{% endif %}>{{ a.name }}</option>
+                            <option value="{{ a.agent_id }}" {% if val('agent_id', 'agent_id')|string == a.agent_id|string %}selected{% endif %}>{{ a.name }} (#{{ a.agent_id }})</option>
                         {% endfor %}
                     </select>
                 </div>

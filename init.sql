@@ -1,5 +1,5 @@
 -- CMPE 341 REAL ESTATE PROPERTY MANAGEMENT SYSTEM - DATABASE INITIALIZATION
--- Schema, sample data and queries match the project report (Chapter 5).
+-- Schema, sample data and queries match the project report (Chapter 5), plus UNIQUE rules added later.
 
 DROP TABLE IF EXISTS Payment, Lease_agreement, Property, Owner_contact, Agent_contact,
     Tenant_contact, Tenant, Agent, Owner, Users CASCADE;
@@ -27,7 +27,7 @@ CREATE TABLE Owner (
     L_name      VARCHAR(50)  NOT NULL,
     O_address   VARCHAR(200) NOT NULL,
     Phone       VARCHAR(20)  NOT NULL,
-    email       VARCHAR(100) NOT NULL
+    email       VARCHAR(100) NOT NULL CONSTRAINT uq_owner_email UNIQUE
 );
 
 -- 2. AGENT TABLE
@@ -35,7 +35,7 @@ CREATE TABLE Agent (
     Agent_id    SERIAL PRIMARY KEY,
     Fname       VARCHAR(50)  NOT NULL,
     L_name      VARCHAR(50)  NOT NULL,
-    email       VARCHAR(100) NOT NULL,
+    email       VARCHAR(100) NOT NULL CONSTRAINT uq_agent_email UNIQUE,
     Phone       VARCHAR(20)  NOT NULL,
     Rate        NUMERIC(5,2) NOT NULL CHECK (Rate >= 0 AND Rate <= 100)
 );
@@ -46,7 +46,7 @@ CREATE TABLE Tenant (
     Fname       VARCHAR(50)  NOT NULL,
     L_name      VARCHAR(50)  NOT NULL,
     Phone       VARCHAR(20)  NOT NULL,
-    email       VARCHAR(100) NOT NULL,
+    email       VARCHAR(100) NOT NULL CONSTRAINT uq_tenant_email UNIQUE,
     Job_status  VARCHAR(50)  NOT NULL
 );
 
@@ -65,9 +65,9 @@ CREATE TABLE Property (
     CONSTRAINT fk_property_agent FOREIGN KEY (Agent_id)
         REFERENCES Agent(Agent_id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_property_owner FOREIGN KEY (O_id)
-        REFERENCES Owner(O_id) ON UPDATE CASCADE ON DELETE RESTRICT
+        REFERENCES Owner(O_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT uq_property_address UNIQUE (Property_address, City, Postal_code)
 );
-
 -- 5. LEASE_AGREEMENT TABLE
 CREATE TABLE Lease_agreement (
     Lease_id    SERIAL PRIMARY KEY,
