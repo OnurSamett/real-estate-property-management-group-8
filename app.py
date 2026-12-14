@@ -1,4 +1,7 @@
+import calendar
 import os
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 import bcrypt
@@ -215,6 +218,99 @@ def delete_property(id):
     else:
         flash(f'Property #{id} does not exist.', 'warning')
     return redirect(url_for('dashboard'))
+
+
+# Kira artış ekranı eklendi
+def add_months(day, count):
+    month = day.month - 1 + count
+    year, month = day.year + month // 12, month % 12 + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def len_months(start, end):
+    return (end.year - start.year) * 12 + end.month - start.month
+
+
+def get_contract(cur, id, lock=False):
+    cur.execute("""
+        SELECT l.*, p.Property_address, p.City, t.Fname || ' ' || t.L_name AS Tenant_Name,
+               (SELECT MAX(Payment_date) FROM Payment
+                WHERE Lease_id = l.Lease_id AND Payment_type = 'Monthly Rent') AS Last_rent
+        FROM Lease_agreement l
+        JOIN Property p ON l.Property_id = p.Property_id
+        JOIN Tenant t ON l.Tenant_id = t.Tenant_id
+        WHERE l.Lease_id = %s AND l.Contract_type = 'Rent'
+    """ + (" FOR UPDATE OF l;" if lock else ";"), (id,))
+    return cur.fetchone()
+
+
+def raise_dates(contract):
+    total = len_months(contract['start_date'], contract['end_date'] + timedelta(days=1))
+    days = [add_months(contract['start_date'], i) for i in range(1, total)]
+    return [d for d in days if contract['last_rent'] is None or d > contract['last_rent']]
+
+
+@app.route('/contracts')
+@login_required
+def contracts():
+    conn = get_db()
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT l.Lease_id, l.Contract_type, l.Start_date, l.End_date, l.Rent_amount, l.Amount,
+                   p.Property_address, p.City, t.Fname || ' ' || t.L_name AS Tenant_Name
+            FROM Lease_agreement l
+            JOIN Property p ON l.Property_id = p.Property_id
+            JOIN Tenant t ON l.Tenant_id = t.Tenant_id
+            ORDER BY l.Property_id, l.Start_date;
+        """)
+        rows = cur.fetchall()
+    conn.close()
+    return render_template('contracts.html', contracts=rows, today=date.today())
+
+
+@app.route('/contracts/<int:id>/raise', methods=['GET', 'POST'])
+@login_required
+def raise_rent(id):
+    conn = get_db()
+    try:
+        with conn, conn.cursor() as cur:
+            contract = get_contract(cur, id, lock=request.method == 'POST')
+            if contract is None or contract['end_date'] < date.today():
+                flash('Only active rental contracts can be changed.', 'warning')
+                return redirect(url_for('contracts'))
+            dates = raise_dates(contract)
+            if request.method == 'POST':
+                try:
+                    new_rent = Decimal(request.form['new_rent'])
+                    start = date.fromisoformat(request.form['start_date'])
+                except (InvalidOperation, ValueError):
+                    new_rent, start = None, None
+                if new_rent is None or not new_rent.is_finite() or new_rent <= contract['rent_amount']:
+                    flash('The new rent must be higher than the current rent.', 'danger')
+                elif start not in dates:
+                    flash('Choose a start month from the list.', 'danger')
+                else:
+                    old_months = len_months(contract['start_date'], start)
+                    new_months = len_months(start, contract['end_date'] + timedelta(days=1))
+                    cur.execute("""
+                        UPDATE Lease_agreement SET End_date = %s, Amount = %s WHERE Lease_id = %s;
+                    """, (start - timedelta(days=1), contract['rent_amount'] * old_months, id))
+                    cur.execute("""
+                        INSERT INTO Lease_agreement (Contract_type, Amount, Start_date, Deposit, End_date,
+                                                     Rent_amount, Property_id, Tenant_id)
+                        VALUES ('Rent', %s, %s, 0, %s, %s, %s, %s)
+                        RETURNING Lease_id;
+                    """, (new_rent * new_months, start, contract['end_date'], new_rent,
+                          contract['property_id'], contract['tenant_id']))
+                    new_id = cur.fetchone()['lease_id']
+                    flash(f'Contract #{id} ended. Contract #{new_id} starts with the new rent.', 'success')
+                    return redirect(url_for('contracts'))
+    except psycopg2.Error as e:
+        flash(f'Rent could not be changed: {e.diag.message_primary}', 'danger')
+        return redirect(url_for('contracts'))
+    finally:
+        conn.close()
+    return render_template('raise_rent.html', contract=contract, dates=dates, form=request.form)
 
 
 if __name__ == '__main__':

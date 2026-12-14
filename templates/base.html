@@ -82,6 +82,7 @@
             <div class="nav-label">Portfolio</div>
             <a class="nav-link-s {% if request.endpoint in ('dashboard', 'edit_property') %}active{% endif %}" href="/dashboard"><i class="bi bi-grid"></i>Properties</a>
             <a class="nav-link-s {% if request.endpoint == 'add_property' %}active{% endif %}" href="/property/add"><i class="bi bi-plus-square"></i>Add property</a>
+            <a class="nav-link-s {% if request.endpoint in ('contracts', 'raise_rent') %}active{% endif %}" href="/contracts"><i class="bi bi-file-text"></i>Contracts</a>
         </nav>
         <div class="sidebar-foot">
             <span class="avatar">{{ session.get('username')[:1] }}</span>

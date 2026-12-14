@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Contracts{% endblock %}
+{% block content %}
+<style>
+    .tbl { margin: 0; }
+    .tbl thead th { background: #fafaf9; color: var(--muted); font-size: .75rem; font-weight: 500; border-bottom: 1px solid var(--line); padding: .6rem 1rem; white-space: nowrap; }
+    .tbl td { padding: .8rem 1rem; border-bottom: 1px solid var(--line-2); vertical-align: middle; color: var(--ink-2); }
+    .tbl tbody tr:last-child td { border-bottom: 0; }
+    .addr { color: var(--ink); font-weight: 500; }
+    .addr small { display: block; color: var(--muted); font-weight: 400; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>
+<div class="mb-4">
+    <h1 class="page-title">Contracts</h1>
+    <p class="page-sub">A rent increase ends the old contract and adds a new one, so the history is kept.</p>
+</div>
+<div class="panel overflow-hidden">
+    <div class="table-responsive">
+        <table class="table tbl">
+            <thead><tr><th>ID</th><th>Property</th><th>Tenant</th><th>Type</th><th>Start</th><th>End</th><th class="text-end">Monthly rent</th><th class="text-end">Total</th><th></th></tr></thead>
+            <tbody>
+                {% for c in contracts %}
+                <tr>
+                    <td class="num">{{ c.lease_id }}</td>
+                    <td class="addr">{{ c.property_address }}<small>{{ c.city }}</small></td>
+                    <td class="text-nowrap">{{ c.tenant_name }}</td>
+                    <td>{{ c.contract_type }}</td>
+                    <td class="num">{{ c.start_date }}</td>
+                    <td class="num">{{ c.end_date }}</td>
+                    <td class="text-end num">{% if c.rent_amount > 0 %}₺{{ "{:,.0f}".format(c.rent_amount) }}{% else %}—{% endif %}</td>
+                    <td class="text-end num">₺{{ "{:,.0f}".format(c.amount) }}</td>
+                    <td class="text-end">{% if c.contract_type == 'Rent' and c.end_date >= today %}<a href="/contracts/{{ c.lease_id }}/raise" class="btn btn-quiet btn-sm text-nowrap">Raise rent</a>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
