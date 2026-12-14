@@ -12,7 +12,7 @@
 </style>
 <div class="mb-4">
     <h1 class="page-title">Contracts</h1>
-    <p class="page-sub">A rent increase ends the old contract and adds a new one, so the history is kept.</p>
+    <p class="page-sub">A rent change ends the old contract and adds a new one, so the history is kept.</p>
 </div>
 <div class="panel overflow-hidden">
     <div class="table-responsive">
@@ -29,7 +29,7 @@
                     <td class="num">{{ c.end_date }}</td>
                     <td class="text-end num">{% if c.rent_amount > 0 %}₺{{ "{:,.0f}".format(c.rent_amount) }}{% else %}—{% endif %}</td>
                     <td class="text-end num">₺{{ "{:,.0f}".format(c.amount) }}</td>
-                    <td class="text-end">{% if c.contract_type == 'Rent' and c.end_date >= today %}<a href="/contracts/{{ c.lease_id }}/raise" class="btn btn-quiet btn-sm text-nowrap">Raise rent</a>{% endif %}</td>
+                    <td class="text-end">{% if c.contract_type == 'Rent' and c.end_date >= today %}<a href="/contracts/{{ c.lease_id }}/raise" class="btn btn-quiet btn-sm text-nowrap">Change rent</a>{% endif %}</td>
                 </tr>
                 {% endfor %}
             </tbody>

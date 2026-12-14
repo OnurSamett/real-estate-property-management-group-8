@@ -285,8 +285,8 @@ def raise_rent(id):
                     start = date.fromisoformat(request.form['start_date'])
                 except (InvalidOperation, ValueError):
                     new_rent, start = None, None
-                if new_rent is None or not new_rent.is_finite() or new_rent <= contract['rent_amount']:
-                    flash('The new rent must be higher than the current rent.', 'danger')
+                if new_rent is None or not new_rent.is_finite() or new_rent <= 0 or new_rent == contract['rent_amount']:
+                    flash('The new rent must be positive and different from the current rent.', 'danger')
                 elif start not in dates:
                     flash('Choose a start month from the list.', 'danger')
                 else:
